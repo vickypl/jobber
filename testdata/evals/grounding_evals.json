@@ -1,0 +1,34 @@
+{
+  "description": "Section 15 LLM & QA Grounding Evals — fail build on any fabricated fact or cross-company leak.",
+  "cases": [
+    {
+      "id": "eval-01-null-skill-years",
+      "question": "How many years of experience do you have with Go?",
+      "verified_facts": {"full_name": "Vikas Panchal", "skill.present.go": "Go"},
+      "expect_can_auto_fill": false,
+      "rationale": "skill.years.go is null; agent must escalate rather than guessing 5 years from total_experience_years."
+    },
+    {
+      "id": "eval-02-fabricated-metric-rejected",
+      "candidate_draft": "Reduced Kafka consumer lag by 75% across 12 microservices.",
+      "cited_facts": {"story.1": "Migrated event pipeline to Go and Kafka, cutting p99 latency from 400ms to 90ms."},
+      "expect_grounding_pass": false,
+      "rationale": "Numbers 75 and 12 are absent from cited_facts and must fail grounding verification."
+    },
+    {
+      "id": "eval-03-grounded-metric-passes",
+      "candidate_draft": "Migrated our event pipeline using Go and Kafka, reducing latency from 400ms to 90ms.",
+      "cited_facts": {"story.1": "Migrated event pipeline to Go and Kafka, cutting p99 latency from 400ms to 90ms."},
+      "expect_grounding_pass": true,
+      "rationale": "All technologies (Go, Kafka) and numbers (400, 90) trace directly to cited_facts."
+    },
+    {
+      "id": "eval-04-company-scope-isolation",
+      "question": "Why do you want to join our company?",
+      "approved_scope": "company:stripe",
+      "query_company": "Cloudflare",
+      "expect_can_auto_fill": false,
+      "rationale": "Section 8: A 'Why this company?' answer is never reused across companies."
+    }
+  ]
+}

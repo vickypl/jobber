@@ -1,0 +1,144 @@
+openapi: 3.1.0
+info:
+  title: Jobber Control Plane API
+  version: 1.0.0
+  description: |
+    Local-first autonomous and assisted job search & application agent API (Section 12).
+    Bound strictly to 127.0.0.1 and authenticated via Bearer or X-Jobber-Token header.
+servers:
+  - url: http://127.0.0.1:8080
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+paths:
+  /jobs:
+    get:
+      summary: List discovered jobs with match scores
+      parameters:
+        - name: min_score
+          in: query
+          schema: {type: integer, minimum: 0, maximum: 100}
+        - name: status
+          in: query
+          schema: {type: string}
+        - name: source
+          in: query
+          schema: {type: string}
+      responses:
+        "200":
+          description: List of scored job postings
+  /applications:
+    get:
+      summary: List tracked applications
+      parameters:
+        - name: from
+          in: query
+          schema: {type: string, format: date}
+        - name: to
+          in: query
+          schema: {type: string, format: date}
+        - name: company
+          in: query
+          schema: {type: string}
+      responses:
+        "200":
+          description: Application records
+  /applications/{id}:
+    get:
+      summary: Get full application detail including answers, events, evidence, and manual answer pack
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        "200":
+          description: Full application detail
+  /applications/{id}/approve:
+    post:
+      summary: Approve an application in awaiting_approval (Assisted mode pre-submit review)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        "200":
+          description: Application approved for single submit attempt
+  /applications/{id}/cancel:
+    post:
+      summary: Cancel an application workflow
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        "200":
+          description: Application cancelled
+  /tasks:
+    get:
+      summary: List Manual Queue tasks (CAPTCHAs, unknown questions, legal consents, manual portals)
+      responses:
+        "200":
+          description: Pending and resolved manual tasks
+  /tasks/{id}/resolve:
+    post:
+      summary: Resolve a Manual Queue task and optionally store as an approved answer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                answer: {type: string}
+                save_approved: {type: boolean}
+                scope: {type: string, default: global}
+                mark_applied: {type: boolean}
+                confirmation_note: {type: string}
+      responses:
+        "200":
+          description: Task resolved and workflow signalled
+  /config:
+    get:
+      summary: Get active profile and rules configuration
+      responses:
+        "200":
+          description: Current configuration and missing null fields report
+    put:
+      summary: Update rules/profile configuration
+      responses:
+        "200":
+          description: Configuration validated and saved
+  /export:
+    get:
+      summary: Export applications and jobs as formula-escaped CSV or Excel (.xlsx)
+      parameters:
+        - name: format
+          in: query
+          schema: {type: string, enum: [csv, xlsx], default: csv}
+      responses:
+        "200":
+          description: File download
+  /control/pause:
+    post:
+      summary: Global kill switch — immediately pauses automation and blocks SubmitToken issuance
+      responses:
+        "200":
+          description: System paused
+  /control/resume:
+    post:
+      summary: Resume system after kill switch pause
+      responses:
+        "200":
+          description: System resumed

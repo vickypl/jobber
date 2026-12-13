@@ -1,0 +1,52 @@
+name: jobber
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: jobber-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jobber
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jobber_local_dev}
+      POSTGRES_DB: jobber
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobber -d jobber"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  temporal:
+    image: temporalio/auto-setup:1.25.2
+    container_name: jobber-temporal
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_USER: jobber
+      POSTGRES_PWD: ${POSTGRES_PASSWORD:-jobber_local_dev}
+      POSTGRES_SEEDS: postgres
+    ports:
+      - "127.0.0.1:7233:7233"
+
+  temporal-ui:
+    image: temporalio/ui:2.31.2
+    container_name: jobber-temporal-ui
+    restart: unless-stopped
+    depends_on:
+      - temporal
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_CORS_ORIGINS: http://127.0.0.1:8080
+    ports:
+      - "127.0.0.1:8233:8080"
+
+volumes:
+  pgdata:

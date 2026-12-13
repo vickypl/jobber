@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><title>Sanitized Greenhouse Fixture</title></head>
+<body>
+  <div id="main" class="greenhouse-board">
+    <form id="application_form" action="/applications" method="post" enctype="multipart/form-data">
+      <div class="field">
+        <label for="first_name">First Name *</label>
+        <input type="text" id="first_name" name="job_application[first_name]" required />
+      </div>
+      <div class="field">
+        <label for="last_name">Last Name *</label>
+        <input type="text" id="last_name" name="job_application[last_name]" required />
+      </div>
+      <div class="field">
+        <label for="email">Email *</label>
+        <input type="email" id="email" name="job_application[email]" required />
+      </div>
+      <div class="field">
+        <label for="phone">Phone *</label>
+        <input type="tel" id="phone" name="job_application[phone]" required />
+      </div>
+      <div class="field">
+        <label for="resume">Resume/CV *</label>
+        <input type="file" id="resume" name="job_application[resume]" required />
+      </div>
+      <button type="submit" id="submit_app">Submit Application</button>
+    </form>
+  </div>
+</body>
+</html>

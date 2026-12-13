@@ -1,0 +1,96 @@
+# =============================================================================
+# Preferences, Automation Rules, Watchlist & Per-Domain Policies (Section 0, 2, 6, 7)
+# Copy to `config/rules.yaml` and customize for your search.
+# =============================================================================
+
+preferences:
+  titles:
+    - "Backend Engineer"
+    - "Software Engineer II"
+    - "Senior Software Engineer"
+    - "SDE"
+    - "Backend Software Development Engineer"
+  locations:
+    - "Bengaluru"
+    - "Bangalore"
+    - "Remote - India"
+    - "India - Remote"
+  work_modes:
+    - remote
+    - hybrid
+  experience_range: [3, 8]
+  preferred_domains:
+    - "distributed systems"
+    - "fintech"
+    - "cloud infrastructure"
+    - "developer tools"
+  company_blocklist: []
+  keyword_blocklist:
+    - "unpaid"
+    - "commission only"
+    - "pay after placement"
+
+automation:
+  # Modes:
+  #   discovery  -> Fetch, dedup, score, and prepare Manual Answer Packs only (recommended Day 1!)
+  #   assisted   -> Fill ATS forms in headed browser, verify read-back, then pause for your approval
+  #   autonomous -> Auto-submit ONLY on promoted adapters (20 zero-correction assisted apps) & score >= autonomous_min_score
+  mode: discovery
+  dry_run: true                      # When true, Policy Engine never issues a SubmitToken
+  poll_interval_hours: 6
+  autonomous_min_score: 80
+  shortlist_min_score: 65
+  daily_submit_cap: 15
+  per_company_cap_30d: 2
+  daily_llm_budget_usd: 2.00
+  promotion_required_clean_apps: 20  # Consecutive reviewed apps with 0 field corrections before autonomous is allowed
+  circuit_breaker_failure_limit: 3   # Consecutive adapter failures disable autonomous mode for that ATS
+  always_ask:
+    - salary
+    - work_authorization
+    - sponsorship
+    - demographic
+    - criminal_history
+    - legal_declaration
+    - free_text_new
+
+# Hard platform safety rules (Decision D1 & Section 2)
+# LinkedIn, Indeed, Naukri, and Wellfound are ALWAYS manual (never auto-submitted).
+domain_policies:
+  "linkedin.com":        {policy: manual,     allow_candidate_data: false, reason: "D1: LinkedIn prohibits automation"}
+  "indeed.com":          {policy: manual,     allow_candidate_data: false, reason: "D1: Indeed prohibits automated apply"}
+  "in.indeed.com":       {policy: manual,     allow_candidate_data: false, reason: "D1: Indeed prohibits automated apply"}
+  "naukri.com":          {policy: manual,     allow_candidate_data: false, reason: "D1: Naukri prohibits automated access"}
+  "wellfound.com":       {policy: manual,     allow_candidate_data: false, reason: "Phase 1: Manual until terms reviewed"}
+  "boards.greenhouse.io":     {policy: assisted, allow_candidate_data: true, reason: "D2: Greenhouse employer ATS"}
+  "job-boards.greenhouse.io": {policy: assisted, allow_candidate_data: true, reason: "D2: Greenhouse employer ATS"}
+  "jobs.lever.co":       {policy: assisted,   allow_candidate_data: true,  reason: "D2: Lever employer ATS"}
+  "jobs.ashbyhq.com":    {policy: assisted,   allow_candidate_data: true,  reason: "D2: Ashby employer ATS"}
+  "127.0.0.1":           {policy: assisted,   allow_candidate_data: true,  reason: "Local Mock ATS for dry-run testing"}
+  "localhost":           {policy: assisted,   allow_candidate_data: true,  reason: "Local Mock ATS for dry-run testing"}
+
+# Company ATS Watchlist (Section 7.1 & Section 19 item 4)
+# Add target companies here (`ats_type`: greenhouse | lever | ashby | mock)
+watchlist:
+  - name: "Local Mock Corp"
+    ats_type: "mock"
+    board_token: "mockcorp"
+    base_url: "http://127.0.0.1:8095"
+    policy: "assisted"
+    enabled: true
+  # Real ATS examples (set enabled: true after checking company terms & target roles):
+  - name: "Stripe"
+    ats_type: "greenhouse"
+    board_token: "stripe"
+    policy: "assisted"
+    enabled: false
+  - name: "Cloudflare"
+    ats_type: "greenhouse"
+    board_token: "cloudflare"
+    policy: "assisted"
+    enabled: false
+  - name: "Linear"
+    ats_type: "ashby"
+    board_token: "linear"
+    policy: "assisted"
+    enabled: false

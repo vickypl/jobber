@@ -1,0 +1,59 @@
+# =============================================================================
+# Candidate Profile Configuration (Section 6 & Section 19)
+# Copy to `config/profile.yaml` and fill in EVERY `null` value before applying!
+# IMPORTANT RULE: Any `null` value means ASK YOU in the Manual Queue — never guess.
+# =============================================================================
+
+candidate:
+  name: "Vikas Panchal"
+  email: "vikas@example.com"
+  phone: "+91-0000000000"
+  location: "Bengaluru, India"
+  linkedin_url: null
+  github_url: null
+  portfolio_url: null
+  total_experience_years: 5          # Verify exact figure from your resume
+  current_title: "Backend Software Development Engineer"
+  current_company: null              # Fill in so grounding checks verify employer claims
+  highest_degree: null               # e.g. "B.Tech in Computer Science"
+
+  # Fill exact years for every skill; `null` forces the agent to ask instead of guessing!
+  skills:
+    - {name: Go,         years: null}
+    - {name: Java,       years: null}
+    - {name: Kafka,      years: null}
+    - {name: PostgreSQL, years: null}
+    - {name: Kubernetes, years: null}
+
+  compensation:
+    current_ctc: null                # Annual figure in currency below (null = ask)
+    expected_ctc: null               # Annual figure in currency below (null = ask)
+    currency: INR
+
+  notice_period_days: null           # e.g. 30, 60, or 0 for immediate
+
+  work_authorization:
+    IN:
+      authorized: null               # true | false | null
+      needs_sponsorship: null        # true | false | null
+    US:
+      authorized: null
+      needs_sponsorship: null
+
+  # Default resume file to upload on ATS forms (keep real resumes in ./resumes/, gitignored)
+  default_resume:
+    label: "Backend_SDE_Primary"
+    file_path: "./resumes/resume.pdf"
+
+  # 8-10 verified project stories feed narrative questions ("Tell us about a challenging project").
+  # Every claim in a narrative draft must trace back to these stories or candidate facts.
+  project_stories:
+    - id: "story-kafka-pipeline"
+      title: "High-throughput event pipeline migration"
+      employer: null
+      technologies: ["Go", "Kafka", "PostgreSQL"]
+      problem: "Replace this example with a real production bottleneck you solved."
+      role: "Lead backend engineer"
+      decision: "Describe your concrete architectural trade-off and implementation."
+      result: "Record verified metrics only (agent rejects any metric not written here)."
+      verified: false

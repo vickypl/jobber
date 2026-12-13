@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jobber — Local-First Job Search & Application Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 24px; background: var(--panel); border-bottom: 1px solid var(--border);
+      flex-wrap: wrap; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.15rem; }
+    .badge {
+      display: inline-block; padding: 2px 9px; border-radius: 999px;
+      font-size: 0.76rem; font-weight: 600; background: var(--panel-alt); border: 1px solid var(--border);
+    }
+    .badge.ok { color: #86efac; border-color: #166534; background: #052e16; }
+    .badge.warn { color: #fde68a; border-color: #92400e; background: #451a03; }
+    .badge.danger { color: #fca5a5; border-color: #991b1b; background: #450a0a; }
+    .badge.info { color: #7dd3fc; border-color: #075985; background: #082f49; }
+    nav {
+      display: flex; gap: 6px; padding: 10px 24px; background: #131c31;
+      border-bottom: 1px solid var(--border); overflow-x: auto;
+    }
+    nav button {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600;
+    }
+    nav button.active { background: var(--panel); color: var(--accent); border-color: var(--border); }
+    main { max-width: 1320px; margin: 0 auto; padding: 20px 24px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px;
+    }
+    .stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-val { font-size: 1.75rem; font-weight: 700; margin-top: 4px; }
+    .btn {
+      background: var(--accent); color: #082f49; border: none; border-radius: 6px;
+      padding: 8px 14px; font-weight: 600; cursor: pointer; font-size: 0.88rem;
+    }
+    .btn.secondary { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); }
+    .btn.danger { background: var(--red); color: #fff; }
+    .btn.success { background: var(--green); color: #052e16; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+    input, select, textarea {
+      background: #0b1220; color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 7px 10px; font-size: 0.9rem;
+    }
+    .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+    .hidden { display: none !important; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    pre {
+      background: #0b1220; padding: 12px; border-radius: 8px; border: 1px solid var(--border);
+      overflow-x: auto; font-size: 0.82rem; white-space: pre-wrap;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50;
+    }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      max-width: 860px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 22px;
+    }
+    .alert-box {
+      padding: 12px 16px; border-radius: 8px; margin-bottom: 16px;
+      border: 1px solid #92400e; background: #451a03; color: #fde68a; font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Jobber Control Plane</span>
+      <span id="modeBadge" class="badge info">mode: discovery</span>
+      <span id="dryRunBadge" class="badge warn">dry_run: true</span>
+      <span id="pauseBadge" class="badge ok">active</span>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <input id="tokenInput" type="password" placeholder="JOBBER_AUTH_TOKEN" style="width:210px;" />
+      <button class="btn secondary" onclick="saveToken()">Connect</button>
+      <button class="btn" onclick="triggerDiscovery()">Run Discovery</button>
+      <button id="killBtn" class="btn danger" onclick="togglePause()">Pause (Kill Switch)</button>
+    </div>
+  </header>
+
+  <nav>
+    <button class="active" data-tab="overview" onclick="switchTab('overview')">Overview</button>
+    <button data-tab="jobs" onclick="switchTab('jobs')">Jobs</button>
+    <button data-tab="applications" onclick="switchTab('applications')">Applications</button>
+    <button data-tab="tasks" onclick="switchTab('tasks')">Manual Queue <span id="taskCountPill" class="badge warn">0</span></button>
+    <button data-tab="profile" onclick="switchTab('profile')">Profile & Answers</button>
+    <button data-tab="settings" onclick="switchTab('settings')">Settings & Export</button>
+  </nav>
+
+  <main>
+    <div id="authNotice" class="alert-box hidden"></div>
+    <div id="nullNotice" class="alert-box hidden"></div>
+
+    <!-- 1. OVERVIEW -->
+    <section id="tab-overview">
+      <div class="grid">
+        <div class="card"><div class="stat-label">Discovered Postings</div><div id="stTotalJobs" class="stat-val">0</div></div>
+        <div class="card"><div class="stat-label">Shortlisted / Ready</div><div id="stShortlisted" class="stat-val">0</div></div>
+        <div class="card"><div class="stat-label">Awaiting Approval</div><div id="stAwaiting" class="stat-val">0</div></div>
+        <div class="card"><div class="stat-label">Manual Queue Pending</div><div id="stManual" class="stat-val">0</div></div>
+        <div class="card"><div class="stat-label">Verified Applied</div><div id="stApplied" class="stat-val">0</div></div>
+        <div class="card"><div class="stat-label">Unconfirmed (Watching Email)</div><div id="stUnconfirmed" class="stat-val">0</div></div>
+        <div class="card"><div class="stat-label">Submits Today</div><div id="stSubmitsToday" class="stat-val">0 / 15</div></div>
+        <div class="card"><div class="stat-label">LLM Spend Today (USD)</div><div id="stLLMSpend" class="stat-val">$0.00</div></div>
+      </div>
+
+      <div class="grid" style="grid-template-columns: 1fr 1fr;">
+        <div class="card">
+          <h3 style="margin-top:0;">Application Funnel & Status Counts</h3>
+          <pre id="funnelPre">Loading...</pre>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;">ATS Promotion Progress (20 Clean Reviews Rule)</h3>
+          <p style="color:var(--muted); font-size:0.86rem;">An adapter only unlocks Autonomous submit after 20 consecutive Assisted reviews with zero field corrections.</p>
+          <pre id="streaksPre">Loading...</pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Quick Manual Alert Ingest (LinkedIn / Indeed / Naukri / Wellfound)</h3>
+        <p style="color:var(--muted); font-size:0.86rem;">Decision D1: Never auto-submit on LinkedIn, Indeed, or Naukri. Paste a job line (`Title | Company | Location | https://...`) to score it and generate a grounded Manual Answer Pack.</p>
+        <div class="toolbar">
+          <select id="alertPlatform">
+            <option value="linkedin@linkedin.com">LinkedIn Alert</option>
+            <option value="alert@indeed.com">Indeed Alert</option>
+            <option value="alerts@naukri.com">Naukri Alert</option>
+            <option value="jobs@wellfound.com">Wellfound Alert</option>
+          </select>
+          <input id="alertLine" type="text" style="flex:1; min-width:320px;" placeholder="Senior Backend Engineer (Go) | Acme Payments | Bengaluru | https://www.linkedin.com/jobs/view/12345" />
+          <button class="btn" onclick="ingestAlertLine()">Score & Create Manual Answer Pack</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. JOBS -->
+    <section id="tab-jobs" class="hidden">
+      <div class="card">
+        <div class="toolbar">
+          <label>Min Score: <input id="filterMinScore" type="number" value="0" min="0" max="100" style="width:75px;" /></label>
+          <label>Source: <input id="filterSource" type="text" placeholder="e.g. greenhouse" style="width:150px;" /></label>
+          <label>Status:
+            <select id="filterStatus">
+              <option value="">All</option>
+              <option value="shortlisted">shortlisted</option>
+              <option value="needs_manual">needs_manual</option>
+              <option value="awaiting_approval">awaiting_approval</option>
+              <option value="applied">applied</option>
+            </select>
+          </label>
+          <button class="btn secondary" onclick="loadJobs()">Filter</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Score</th>
+              <th>Role & Company</th>
+              <th>Location / Mode</th>
+              <th>Source</th>
+              <th>Explanation</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="jobsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. APPLICATIONS -->
+    <section id="tab-applications" class="hidden">
+      <div class="card">
+        <div class="toolbar">
+          <input id="filterAppCompany" type="text" placeholder="Filter by company..." />
+          <button class="btn secondary" onclick="loadApplications()">Refresh</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Status</th>
+              <th>Company & Role</th>
+              <th>Score</th>
+              <th>ATS</th>
+              <th>Links</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="appsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. MANUAL QUEUE -->
+    <section id="tab-tasks" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0;">Manual Queue (CAPTCHAs, Unknown/Null Facts, Legal Consents & Manual Portals)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Task #</th>
+              <th>Company & Role</th>
+              <th>Reason</th>
+              <th>Prompt & Link</th>
+              <th>Resolution</th>
+            </tr>
+          </thead>
+          <tbody id="tasksBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. PROFILE & ANSWERS -->
+    <section id="tab-profile" class="hidden">
+      <div class="grid" style="grid-template-columns: 1fr 1fr;">
+        <div class="card">
+          <h3 style="margin-top:0;">Verified Candidate Facts (`candidate_facts`)</h3>
+          <pre id="factsPre">Loading...</pre>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;">Scoped Approved Answers (`approved_answers`)</h3>
+          <pre id="approvedPre">Loading...</pre>
+          <h4>Registered Resumes (SHA-256)</h4>
+          <pre id="resumesPre">Loading...</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. SETTINGS & EXPORT -->
+    <section id="tab-settings" class="hidden">
+      <div class="card" style="margin-bottom:16px;">
+        <h3 style="margin-top:0;">Export Tracked Applications (Formula-Escaped)</h3>
+        <div class="toolbar">
+          <button class="btn" onclick="downloadExport('csv')">Download CSV</button>
+          <button class="btn success" onclick="downloadExport('xlsx')">Download Excel (.xlsx)</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">Automation & Policy Configuration (`PUT /config`)</h3>
+        <div class="toolbar">
+          <label>Mode:
+            <select id="cfgMode">
+              <option value="discovery">discovery (Manual Answer Packs only)</option>
+              <option value="assisted">assisted (Fill + Human Approval)</option>
+              <option value="autonomous">autonomous (Promoted Adapters only)</option>
+            </select>
+          </label>
+          <label><input id="cfgDryRun" type="checkbox" /> Dry-Run (blocks SubmitToken)</label>
+          <label>Shortlist Min Score: <input id="cfgShortlistScore" type="number" style="width:75px;" /></label>
+          <label>Autonomous Min Score: <input id="cfgAutoScore" type="number" style="width:75px;" /></label>
+          <label>Daily Submit Cap: <input id="cfgDailyCap" type="number" style="width:75px;" /></label>
+          <button class="btn" onclick="saveSettings()">Save Settings</button>
+        </div>
+        <pre id="rawConfigPre">Loading...</pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- Application Detail & Answer Pack Modal -->
+  <div id="detailModal" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="modalTitle" style="margin:0;">Application Detail</h3>
+        <button class="btn secondary" onclick="closeModal()">Close</button>
+      </div>
+      <div id="modalContent" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <script>
+    let currentPaused = false;
+    let cachedConfig = null;
+
+    function getToken() {
+      return sessionStorage.getItem('jobber_token') || document.getElementById('tokenInput').value || 'dev-local-token-change-me';
+    }
+    function saveToken() {
+      const v = document.getElementById('tokenInput').value.trim();
+      if (v) sessionStorage.setItem('jobber_token', v);
+      refreshAll();
+    }
+    async function api(path, opts = {}) {
+      const headers = Object.assign({'X-Jobber-Token': getToken()}, opts.headers || {});
+      if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+      const res = await fetch(path, Object.assign({}, opts, {headers}));
+      const notice = document.getElementById('authNotice');
+      if (res.status === 401) {
+        notice.textContent = 'Authentication required: enter your JOBBER_AUTH_TOKEN from .env in the top-right box and click Connect.';
+        notice.classList.remove('hidden');
+        throw new Error('Unauthorized');
+      }
+      notice.classList.add('hidden');
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(txt || ('HTTP ' + res.status));
+      }
+      const ct = res.headers.get('content-type') || '';
+      return ct.includes('application/json') ? res.json() : res.text();
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      ['overview','jobs','applications','tasks','profile','settings'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+      });
+      if (name === 'jobs') loadJobs();
+      if (name === 'applications') loadApplications();
+      if (name === 'tasks') loadTasks();
+      if (name === 'profile') loadProfile();
+      if (name === 'settings') loadConfig();
+    }
+
+    async function loadOverview() {
+      const [ov, cfgRes] = await Promise.all([api('/overview'), api('/config')]);
+      cachedConfig = cfgRes.config;
+      currentPaused = ov.system_paused;
+
+      document.getElementById('stTotalJobs').textContent = ov.total_jobs_discovered;
+      document.getElementById('stShortlisted').textContent = ov.shortlisted_count;
+      document.getElementById('stAwaiting').textContent = ov.awaiting_approval;
+      document.getElementById('stManual').textContent = ov.pending_manual_tasks;
+      document.getElementById('taskCountPill').textContent = ov.pending_manual_tasks;
+      document.getElementById('stApplied').textContent = ov.applied_verified_count;
+      document.getElementById('stUnconfirmed').textContent = ov.unconfirmed_count;
+      document.getElementById('stSubmitsToday').textContent = `${ov.submits_today} / ${cachedConfig.rules.automation.daily_submit_cap}`;
+      document.getElementById('stLLMSpend').textContent = `$${ov.llm_spend_today_usd.toFixed(2)} / $${cachedConfig.rules.automation.daily_llm_budget_usd.toFixed(2)}`;
+
+      document.getElementById('modeBadge').textContent = 'mode: ' + cachedConfig.rules.automation.mode;
+      document.getElementById('dryRunBadge').textContent = 'dry_run: ' + cachedConfig.rules.automation.dry_run;
+      const pb = document.getElementById('pauseBadge');
+      pb.textContent = currentPaused ? 'PAUSED' : 'active';
+      pb.className = 'badge ' + (currentPaused ? 'danger' : 'ok');
+      document.getElementById('killBtn').textContent = currentPaused ? 'Resume System' : 'Pause (Kill Switch)';
+
+      document.getElementById('funnelPre').textContent = JSON.stringify(ov.status_counts, null, 2);
+      document.getElementById('streaksPre').textContent = JSON.stringify(ov.adapter_clean_streaks, null, 2);
+
+      const nullBox = document.getElementById('nullNotice');
+      if (cfgRes.null_fields && cfgRes.null_fields.length > 0) {
+        nullBox.innerHTML = `<strong>First-Time Profile Checklist:</strong> ${cfgRes.null_fields.length} profile fields are currently <code>null</code> (${esc(cfgRes.null_fields.slice(0, 6).join(', '))}${cfgRes.null_fields.length > 6 ? '...' : ''}). Per Section 6, Jobber will NEVER guess these values—fill them in <code>config/profile.yaml</code> or answer them in the Manual Queue.`;
+        nullBox.classList.remove('hidden');
+      } else {
+        nullBox.classList.add('hidden');
+      }
+    }
+
+    async function loadJobs() {
+      const min = document.getElementById('filterMinScore').value || 0;
+      const src = encodeURIComponent(document.getElementById('filterSource').value.trim());
+      const st = encodeURIComponent(document.getElementById('filterStatus').value);
+      const jobs = await api(`/jobs?min_score=${min}&source=${src}&status=${st}`);
+      const tb = document.getElementById('jobsBody');
+      if (!jobs || jobs.length === 0) {
+        tb.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">No jobs discovered yet. Click "Run Discovery" or paste an alert on the Overview tab.</td></tr>';
+        return;
+      }
+      tb.innerHTML = jobs.map(j => {
+        const score = j.match ? j.match.score : 0;
+        const cls = score >= 80 ? 'ok' : (score >= 65 ? 'info' : 'warn');
+        const stBadge = j.application_status ? `<span class="badge info">${esc(j.application_status)}</span>` : '';
+        const btn = j.application_id
+          ? `<button class="btn secondary" onclick="openApp(${j.application_id})">Inspect #${j.application_id}</button> <button class="btn" onclick="startApp(${j.application_id})">Run / Prepare</button>`
+          : `<button class="btn" onclick="applyJob(${j.posting.id})">Prepare / Apply</button>`;
+        return `<tr>
+          <td><span class="badge ${cls}">${score}/100</span></td>
+          <td><strong>${esc(j.posting.title)}</strong><br/><span style="color:var(--muted)">${esc(j.posting.company_name || '')}</span> ${stBadge}</td>
+          <td>${esc(j.posting.location || 'Unspecified')}<br/><span style="color:var(--muted)">${esc(j.posting.work_mode || '')}</span></td>
+          <td><code>${esc(j.posting.source)}</code></td>
+          <td style="font-size:0.82rem; max-width:340px;">${esc(j.match ? j.match.explanation : '')}<br/><a href="${esc(j.posting.posting_url)}" target="_blank" rel="noopener">Open Posting</a></td>
+          <td>${btn}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function loadApplications() {
+      const comp = encodeURIComponent(document.getElementById('filterAppCompany').value.trim());
+      const apps = await api(`/applications?company=${comp}`);
+      const tb = document.getElementById('appsBody');
+      if (!apps || apps.length === 0) {
+        tb.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">No tracked applications yet.</td></tr>';
+        return;
+      }
+      tb.innerHTML = apps.map(a => `<tr>
+        <td>#${a.id}</td>
+        <td><span class="badge info">${esc(a.status)}</span></td>
+        <td><strong>${esc(a.company_name)}</strong><br/>${esc(a.job_title)}</td>
+        <td>${a.match_score}/100</td>
+        <td><code>${esc(a.ats_type)}</code></td>
+        <td><a href="${esc(a.posting_url)}" target="_blank" rel="noopener">Posting</a> | <a href="${esc(a.apply_url || a.posting_url)}" target="_blank" rel="noopener">Apply Link</a></td>
+        <td style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn secondary" onclick="openApp(${a.id})">Details / Pack</button>
+          ${(a.status === 'shortlisted' || a.status === 'ready') ? `<button class="btn" onclick="startApp(${a.id})">Start</button>` : ''}
+          ${a.status === 'awaiting_approval' ? `<button class="btn success" onclick="approveApp(${a.id})">Approve Submit</button>` : ''}
+          ${a.status !== 'applied' && a.status !== 'failed' ? `<button class="btn danger" onclick="cancelApp(${a.id})">Cancel</button>` : ''}
+        </td>
+      </tr>`).join('');
+    }
+
+    async function loadTasks() {
+      const tasks = await api('/tasks');
+      const tb = document.getElementById('tasksBody');
+      if (!tasks || tasks.length === 0) {
+        tb.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Manual Queue is empty.</td></tr>';
+        return;
+      }
+      tb.innerHTML = tasks.map(t => {
+        const resolved = !!t.resolved_at;
+        return `<tr>
+          <td>#${t.id} <span class="badge ${resolved ? 'ok' : 'warn'}">${resolved ? 'resolved' : 'pending'}</span></td>
+          <td><strong>${esc(t.company_name || '')}</strong><br/>${esc(t.job_title || '')}<br/><a href="#" onclick="openApp(${t.application_id});return false;">View Answer Pack (#${t.application_id})</a></td>
+          <td><code>${esc(t.reason)}</code></td>
+          <td style="max-width:360px;">${esc(t.prompt)}<br/>${t.apply_url ? `<a href="${esc(t.apply_url)}" target="_blank" rel="noopener">Open Employer / Portal Page</a>` : ''}</td>
+          <td>${resolved ? `<code>${esc(JSON.stringify(t.resolution))}</code>` : `
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <input id="ans-${t.id}" placeholder="Answer or confirmation note..." />
+              <label style="font-size:0.8rem;"><input id="save-${t.id}" type="checkbox" /> Save as reusable approved answer</label>
+              <label style="font-size:0.8rem;"><input id="applied-${t.id}" type="checkbox" /> I applied manually & received confirmation</label>
+              <button class="btn success" onclick="resolveTask(${t.id})">Resolve Task</button>
+            </div>`}
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function loadProfile() {
+      const p = await api('/profile');
+      document.getElementById('factsPre').textContent = JSON.stringify(p.facts, null, 2);
+      document.getElementById('approvedPre').textContent = JSON.stringify(p.approved_answers, null, 2);
+      document.getElementById('resumesPre').textContent = JSON.stringify(p.resumes, null, 2);
+    }
+
+    async function loadConfig() {
+      const c = await api('/config');
+      cachedConfig = c.config;
+      document.getElementById('cfgMode').value = c.config.rules.automation.mode;
+      document.getElementById('cfgDryRun').checked = !!c.config.rules.automation.dry_run;
+      document.getElementById('cfgShortlistScore').value = c.config.rules.automation.shortlist_min_score;
+      document.getElementById('cfgAutoScore').value = c.config.rules.automation.autonomous_min_score;
+      document.getElementById('cfgDailyCap').value = c.config.rules.automation.daily_submit_cap;
+      document.getElementById('rawConfigPre').textContent = JSON.stringify(c, null, 2);
+    }
+
+    async function saveSettings() {
+      if (!cachedConfig) await loadConfig();
+      cachedConfig.rules.automation.mode = document.getElementById('cfgMode').value;
+      cachedConfig.rules.automation.dry_run = document.getElementById('cfgDryRun').checked;
+      cachedConfig.rules.automation.shortlist_min_score = parseInt(document.getElementById('cfgShortlistScore').value, 10) || 65;
+      cachedConfig.rules.automation.autonomous_min_score = parseInt(document.getElementById('cfgAutoScore').value, 10) || 80;
+      cachedConfig.rules.automation.daily_submit_cap = parseInt(document.getElementById('cfgDailyCap').value, 10) || 15;
+      await api('/config', {method: 'PUT', body: JSON.stringify(cachedConfig)});
+      alert('Configuration saved & policy updated.');
+      refreshAll();
+    }
+
+    async function triggerDiscovery() {
+      try {
+        const res = await api('/discovery/run', {method: 'POST'});
+        alert(`Discovery finished: ${res.new_or_updated} postings processed, ${res.shortlisted} shortlisted.${res.errors ? '\nNotes: ' + res.errors.join('; ') : ''}`);
+        refreshAll();
+      } catch (e) { alert('Discovery error: ' + e.message); }
+    }
+
+    async function ingestAlertLine() {
+      const sender = document.getElementById('alertPlatform').value;
+      const body = document.getElementById('alertLine').value.trim();
+      if (!body) return alert('Enter a job alert line first.');
+      try {
+        const res = await api('/alerts/ingest', {
+          method: 'POST',
+          body: JSON.stringify({sender, subject: 'Job Alert', body})
+        });
+        document.getElementById('alertLine').value = '';
+        alert(`Ingested ${res.ingested} alert job(s). Switch to Jobs or Manual Queue to use your prepared Answer Pack!`);
+        refreshAll();
+      } catch (e) { alert(e.message); }
+    }
+
+    async function applyJob(postingId) {
+      try {
+        const detail = await api(`/jobs/${postingId}/apply`, {method: 'POST'});
+        await refreshAll();
+        renderDetailModal(detail);
+      } catch (e) { alert(e.message); }
+    }
+
+    async function startApp(appId) {
+      try {
+        const detail = await api(`/applications/${appId}/start`, {method: 'POST'});
+        await refreshAll();
+        renderDetailModal(detail);
+      } catch (e) { alert(e.message); }
+    }
+
+    async function openApp(appId) {
+      const detail = await api(`/applications/${appId}`);
+      renderDetailModal(detail);
+    }
+
+    function renderDetailModal(d) {
+      document.getElementById('modalTitle').textContent = `#${d.application.id} — ${d.application.company_name}: ${d.application.job_title} [${d.application.status}]`;
+      document.getElementById('modalContent').innerHTML = `
+        <p><a href="${esc(d.application.posting_url)}" target="_blank" rel="noopener">Open Job Posting</a> |
+           <a href="${esc(d.application.apply_url || d.application.posting_url)}" target="_blank" rel="noopener">Open Direct Apply URL</a></p>
+        <h4>Prepared Manual Answer Pack (Grounded in Verified Facts)</h4>
+        <pre>${esc(JSON.stringify(d.answer_pack || {}, null, 2))}</pre>
+        <h4>Recorded Form Answers & Read-Back Verification</h4>
+        <pre>${esc(JSON.stringify(d.answers || [], null, 2))}</pre>
+        <h4>Submission Verification Evidence (Strong Required for 'applied')</h4>
+        <pre>${esc(JSON.stringify(d.evidence || [], null, 2))}</pre>
+        <h4>Workflow Audit Events</h4>
+        <pre>${esc(JSON.stringify(d.events || [], null, 2))}</pre>
+      `;
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+    function closeModal() { document.getElementById('detailModal').classList.add('hidden'); }
+
+    async function approveApp(id) {
+      try {
+        await api(`/applications/${id}/approve`, {method: 'POST'});
+        refreshAll();
+        loadApplications();
+      } catch (e) { alert('Submit blocked: ' + e.message); }
+    }
+
+    async function cancelApp(id) {
+      if (!confirm('Cancel application #' + id + '?')) return;
+      await api(`/applications/${id}/cancel`, {method: 'POST'});
+      refreshAll();
+      loadApplications();
+    }
+
+    async function resolveTask(id) {
+      const answer = document.getElementById('ans-' + id).value.trim();
+      const save_approved = document.getElementById('save-' + id).checked;
+      const mark_applied = document.getElementById('applied-' + id).checked;
+      await api(`/tasks/${id}/resolve`, {
+        method: 'POST',
+        body: JSON.stringify({answer, save_approved, mark_applied, confirmation_note: answer})
+      });
+      loadTasks();
+      loadOverview();
+    }
+
+    async function togglePause() {
+      const ep = currentPaused ? '/control/resume' : '/control/pause';
+      await api(ep, {method: 'POST'});
+      loadOverview();
+    }
+
+    async function downloadExport(fmt) {
+      const res = await fetch(`/export?format=${fmt}`, {headers: {'X-Jobber-Token': getToken()}});
+      if (!res.ok) return alert('Export failed');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `jobber-applications.${fmt}`; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function refreshAll() {
+      try { await loadOverview(); } catch (_) {}
+    }
+
+    const saved = sessionStorage.getItem('jobber_token');
+    if (saved) document.getElementById('tokenInput').value = saved;
+    refreshAll();
+  </script>
+</body>
+</html>

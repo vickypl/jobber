@@ -1,0 +1,48 @@
+# Secrets, local env, tokens, and real resumes must NEVER be committed (Section 13)
+.env
+.env.*
+!.env.example
+
+# Real candidate config & resumes
+config/profile.yaml
+config/rules.yaml
+data/
+logs/
+artifacts/
+resumes/
+*.pdf
+*.docx
+!testdata/**/*.pdf
+!testdata/**/*.docx
+
+# OAuth & keyring fallback files
+*token*.json
+*credentials*.json
+*client_secret*.json
+
+# Go build outputs
+bin/
+dist/
+*.exe
+*.test
+*.out
+go/jobber*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+playwright-report/
+test-results/
+traces/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
