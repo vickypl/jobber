@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Single-command launcher & supervisor for Jobber (PostgreSQL + Go API/Dashboard + Go Worker + Python Playwright Browser Worker).
 .EXAMPLE
@@ -56,10 +56,8 @@ $AuthToken   = $EnvMap["JOBBER_AUTH_TOKEN"]
 if ($StoreDriver -eq "postgres") {
     Write-Host "[2/6] Checking Docker & PostgreSQL (pgvector)..." -ForegroundColor Yellow
     $dockerReady = $false
-    try {
-        docker info *> $null
-        if ($LASTEXITCODE -eq 0) { $dockerReady = $true }
-    } catch {}
+    cmd /c "docker ps >nul 2>&1"
+    if ($LASTEXITCODE -eq 0) { $dockerReady = $true }
 
     if (-not $dockerReady) {
         $DockerExe = "C:\Program Files\Docker\Docker\Docker Desktop.exe"
@@ -68,7 +66,7 @@ if ($StoreDriver -eq "postgres") {
             Start-Process $DockerExe
             for ($i = 0; $i -lt 30; $i++) {
                 Start-Sleep -Seconds 2
-                docker info *> $null
+                cmd /c "docker ps >nul 2>&1"
                 if ($LASTEXITCODE -eq 0) { $dockerReady = $true; break }
             }
         }
@@ -77,9 +75,9 @@ if ($StoreDriver -eq "postgres") {
         throw "Docker engine is not reachable. Start Docker Desktop or set JOBBER_STORE_DRIVER=local in .env."
     }
 
-    docker compose -f (Join-Path $RepoRoot "docker-compose.yml") up -d postgres | Out-Host
+    cmd /c "docker compose -f `"$RepoRoot\docker-compose.yml`" up -d postgres"
     for ($i = 0; $i -lt 20; $i++) {
-        docker exec jobber-postgres pg_isready -U jobber -d jobber *> $null
+        cmd /c "docker exec jobber-postgres pg_isready -U jobber -d jobber >nul 2>&1"
         if ($LASTEXITCODE -eq 0) { break }
         Start-Sleep -Seconds 1
     }
