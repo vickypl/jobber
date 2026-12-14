@@ -318,6 +318,9 @@ func (e *Engine) BuildManualAnswerPack(ctx context.Context, candidateID int64, j
 			pack[prompt] = "[NEEDS YOUR INPUT — " + res.EscalateReason + "]"
 		}
 	}
+	if draft, err := e.DraftGroundedPitchWithGemini(ctx, candidateID, jp); err == nil && draft != "" {
+		pack["Cover Note / Pitch Draft (Gemini — Review First)"] = draft
+	}
 	return pack
 }
 

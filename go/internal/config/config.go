@@ -150,6 +150,10 @@ type EnvConfig struct {
 	NotifyDesktop       bool
 	TelegramBotToken    string
 	TelegramChatID      string
+	LLMProvider         string
+	LLMSmallModel       string
+	LLMStrongModel      string
+	GeminiAPIKey        string
 }
 
 type AppConfig struct {
@@ -224,6 +228,10 @@ func Load() (*AppConfig, error) {
 		NotifyDesktop:       strings.EqualFold(getEnv("NOTIFY_DESKTOP", "true"), "true"),
 		TelegramBotToken:    os.Getenv("TELEGRAM_BOT_TOKEN"),
 		TelegramChatID:      os.Getenv("TELEGRAM_CHAT_ID"),
+		LLMProvider:         strings.ToLower(getEnv("LLM_PROVIDER", "ollama")),
+		LLMSmallModel:       getEnv("LLM_SMALL_MODEL", "gemini-2.5-flash"),
+		LLMStrongModel:      getEnv("LLM_STRONG_MODEL", "gemini-2.5-flash"),
+		GeminiAPIKey:        strings.TrimSpace(os.Getenv("GEMINI_API_KEY")),
 	}
 
 	// Fallback to *.example.yaml on first run if user has not copied yet, so CLI/UI can guide them!

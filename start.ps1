@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Single-command launcher & supervisor for Jobber (PostgreSQL + Go API/Dashboard + Go Worker + Python Playwright Browser Worker).
 .EXAMPLE
