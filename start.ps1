@@ -17,7 +17,7 @@ $RepoRoot = Split-Path -Parent $MyInvocation.MyCommand.Definition
 Set-Location $RepoRoot
 
 Write-Host "==============================================================" -ForegroundColor Cyan
-Write-Host "  Jobber — Single-Command Startup & Supervisor" -ForegroundColor Cyan
+Write-Host "  Jobber -- Single-Command Startup and Supervisor" -ForegroundColor Cyan
 Write-Host "==============================================================" -ForegroundColor Cyan
 
 # 1. Build Go binaries if missing
@@ -148,7 +148,7 @@ if (-not $SkipBrowserWorker) {
             -RedirectStandardOutput (Join-Path $RepoRoot "logs\pyworker.out.log") `
             -RedirectStandardError  (Join-Path $RepoRoot "logs\pyworker.err.log") -WindowStyle Hidden -PassThru
     } else {
-        Write-Host "[5/6] Python 3.11+ not installed yet — Discovery, Scoring & Manual Packs active; install Python (`winget install Python.Python.3.12`) when ready for live Playwright browser auto-fill." -ForegroundColor DarkYellow
+        Write-Host "[5/6] Python 3.11+ not installed yet -- Discovery, Scoring and Manual Packs active; install Python (winget install Python.Python.3.12) when ready for live Playwright browser auto-fill." -ForegroundColor DarkYellow
     }
 }
 
