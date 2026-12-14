@@ -591,6 +591,12 @@
       try { await loadOverview(); } catch (_) {}
     }
 
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlTok = urlParams.get('token');
+    if (urlTok) {
+      sessionStorage.setItem('jobber_token', urlTok.trim());
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
     const saved = sessionStorage.getItem('jobber_token');
     if (saved) document.getElementById('tokenInput').value = saved;
     refreshAll();

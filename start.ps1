@@ -8,7 +8,8 @@
 #>
 param(
     [switch]$Detached,
-    [switch]$SkipBrowserWorker
+    [switch]$SkipBrowserWorker,
+    [switch]$NoBrowser
 )
 
 $ErrorActionPreference = "Stop"
@@ -155,14 +156,21 @@ Start-Sleep -Seconds 2
 Write-Host "[6/6] Verifying live health on http://$BindAddr/healthz ..." -ForegroundColor Yellow
 $Health = Invoke-RestMethod -Uri "http://$BindAddr/healthz" -TimeoutSec 5
 
+$AutoConnectUrl = "http://$BindAddr/?token=$AuthToken"
+
 Write-Host ""
 Write-Host "==============================================================" -ForegroundColor Green
-Write-Host "  JOBBER IS RUNNING" -ForegroundColor Green
+Write-Host "  JOBBER IS RUNNING (DB -> Workers -> Dashboard Connected)" -ForegroundColor Green
 Write-Host "  Dashboard URL : http://$BindAddr" -ForegroundColor White
-Write-Host "  Auth Token    : $AuthToken" -ForegroundColor White
+Write-Host "  Auto-Connect  : $AutoConnectUrl" -ForegroundColor Cyan
 Write-Host "  Health Check  : ok=$($Health.ok) paused=$($Health.paused)" -ForegroundColor Gray
 Write-Host "  Logs Folder   : $RepoRoot\logs\" -ForegroundColor Gray
 Write-Host "==============================================================" -ForegroundColor Green
+
+if (-not $NoBrowser) {
+    Write-Host "Opening auto-connected Dashboard in your default browser..." -ForegroundColor Cyan
+    Start-Process $AutoConnectUrl | Out-Null
+}
 
 if ($Detached) {
     Write-Host "Running in detached background mode. Run .\stop.ps1 anytime to stop." -ForegroundColor Cyan
