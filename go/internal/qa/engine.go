@@ -103,10 +103,12 @@ func Classify(question, companyName string) (QuestionClass, string, string) {
 		return ClassNarrative, "free_text_new", "global"
 	}
 
-	// Derived skill years ("How many years of experience with Go?")
-	if strings.Contains(ql, "years") && (strings.Contains(ql, "experience with") || strings.Contains(ql, "of go") ||
-		strings.Contains(ql, "of java") || strings.Contains(ql, "of kafka") || strings.Contains(ql, "of python") ||
-		strings.Contains(ql, "of kubernetes") || strings.Contains(ql, "of postgres")) {
+	// Derived skill years ("How many years of experience with <AnySkill>?")
+	isOverallExp := ql == "total experience" || ql == "years of experience" ||
+		strings.Contains(ql, "total years of experience") || strings.Contains(ql, "total experience")
+	if !isOverallExp && strings.Contains(ql, "years") && (strings.Contains(ql, "experience with") ||
+		strings.Contains(ql, "experience in") || strings.Contains(ql, "years of ") ||
+		strings.Contains(ql, "years with ") || strings.Contains(ql, "years in ")) {
 		return ClassDerived, "derived_skill_years", "global"
 	}
 
@@ -240,7 +242,30 @@ func (e *Engine) Answer(ctx context.Context, candidateID int64, question, compan
 		}
 
 	case ClassDerived:
-		for _, sk := range []string{"go", "java", "kafka", "postgresql", "kubernetes", "python", "docker"} {
+		// Dynamically match ANY skill configured in profile.yaml (`skill.present.<name>` / `skill.years.<name>`)
+		var knownSkills []string
+		seenSk := make(map[string]bool)
+		for k := range factByKey {
+			var sk string
+			if strings.HasPrefix(k, "skill.years.") {
+				sk = strings.TrimPrefix(k, "skill.years.")
+			} else if strings.HasPrefix(k, "skill.present.") {
+				sk = strings.TrimPrefix(k, "skill.present.")
+			}
+			if sk != "" && !seenSk[sk] {
+				seenSk[sk] = true
+				knownSkills = append(knownSkills, sk)
+			}
+		}
+		// Match longest skill name first (e.g. "spring boot" before "spring")
+		for i := 0; i < len(knownSkills); i++ {
+			for j := i + 1; j < len(knownSkills); j++ {
+				if len(knownSkills[j]) > len(knownSkills[i]) {
+					knownSkills[i], knownSkills[j] = knownSkills[j], knownSkills[i]
+				}
+			}
+		}
+		for _, sk := range knownSkills {
 			if strings.Contains(ql, sk) {
 				if val, id, ok := lookup("skill.years." + sk); ok && val != "" && val != "null" {
 					out.CanAutoFill = true

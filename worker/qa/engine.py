@@ -77,7 +77,10 @@ def classify_question(question: str, company_name: str = "") -> tuple[str, str, 
     if any(k in ql for k in ("challenging project", "tell us about", "proud of", "cover letter")):
         return "narrative", "free_text_new", "global"
 
-    if "years" in ql and any(t in ql for t in ("go", "java", "kafka", "postgres", "kubernetes", "python", "experience with")):
+    is_overall_exp = ql in ("total experience", "years of experience") or "total experience" in ql or "total years of experience" in ql
+    if not is_overall_exp and "years" in ql and any(
+        t in ql for t in ("experience with", "experience in", "years of ", "years with ", "years in ")
+    ):
         return "derived", "derived_skill_years", "global"
 
     direct_keys = (
@@ -274,7 +277,13 @@ class QuestionEngine:
             )
 
         if q_class == "derived":
-            for sk in ("go", "java", "kafka", "postgresql", "kubernetes", "python", "docker"):
+            dynamic_skills: set[str] = set()
+            for fk_name in self.facts:
+                if fk_name.startswith("skill.years."):
+                    dynamic_skills.add(fk_name.removeprefix("skill.years."))
+                elif fk_name.startswith("skill.present."):
+                    dynamic_skills.add(fk_name.removeprefix("skill.present."))
+            for sk in sorted(dynamic_skills, key=len, reverse=True):
                 if sk in ql:
                     fk = f"skill.years.{sk}"
                     if fk in self.facts:

@@ -122,10 +122,16 @@ func Score(jp store.JobPosting, cfg *config.AppConfig, alreadyApplied bool) stor
 
 	// --- STAGE 2: Deterministic Weighted Score (Section 7.3) ---
 	// 1. Required skills covered (Weight: 35)
+	// Dynamically combines built-in backend dictionary + every custom skill from profile.yaml and rules.yaml!
 	candSkills := make(map[string]bool)
-	for _, s := range prof.Skills {
-		n := strings.ToLower(strings.TrimSpace(s.Name))
+	skillDictionary := append([]string{}, commonBackendSkills...)
+	addCandidateSkill := func(rawName string) {
+		n := canonicalSkill(strings.ToLower(strings.TrimSpace(rawName)))
+		if n == "" {
+			return
+		}
 		candSkills[n] = true
+		skillDictionary = append(skillDictionary, n)
 		if n == "go" {
 			candSkills["golang"] = true
 		}
@@ -136,10 +142,16 @@ func Score(jp store.JobPosting, cfg *config.AppConfig, alreadyApplied bool) stor
 			candSkills["k8s"] = true
 		}
 	}
+	for _, s := range prof.Skills {
+		addCandidateSkill(s.Name)
+	}
+	for _, s := range prefs.Skills {
+		addCandidateSkill(s)
+	}
 
 	var requiredInJD []string
 	seenCanonical := make(map[string]bool)
-	for _, sk := range commonBackendSkills {
+	for _, sk := range skillDictionary {
 		if containsWord(fullText, sk) {
 			canon := canonicalSkill(sk)
 			if !seenCanonical[canon] {

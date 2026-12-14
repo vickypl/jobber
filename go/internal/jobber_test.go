@@ -409,3 +409,41 @@ func itoa64(v int64) string {
 	return string(b)
 }
 
+func TestCustomDynamicYAMLSkills(t *testing.T) {
+	cfg, repo, _, qaEng, _ := newTestEnv(t)
+	ctx := context.Background()
+
+	sbYears := 3.0
+	cfg.Profile.Candidate.Skills = append(cfg.Profile.Candidate.Skills, config.SkillConfig{
+		Name:  "Spring Boot",
+		Years: &sbYears,
+	})
+	cfg.Rules.Preferences.Skills = []string{"Elasticsearch"}
+
+	profSvc := profile.NewService(repo)
+	cand, err := profSvc.SyncFromConfig(ctx, cfg)
+	if err != nil {
+		t.Fatalf("sync custom skills: %v", err)
+	}
+
+	// 1. Scorer detects both custom skills ("spring boot" & "elasticsearch") in JD
+	jp := store.JobPosting{
+		ID:          99,
+		CompanyName: "SearchCorp",
+		Title:       "Senior Backend Engineer",
+		Description: "Build search microservices using Spring Boot and Elasticsearch.",
+		Location:    "Bengaluru",
+		WorkMode:    "remote",
+	}
+	mr := matching.Score(jp, cfg, false)
+	if !strings.Contains(mr.Explanation, "spring boot") || !strings.Contains(mr.Explanation, "elasticsearch") {
+		t.Fatalf("expected custom YAML skills in match explanation, got: %s", mr.Explanation)
+	}
+
+	// 2. QA Engine dynamically answers derived years question for custom skill "Spring Boot"
+	ans := qaEng.Answer(ctx, cand.ID, "How many years of experience in Spring Boot?", "SearchCorp")
+	if !ans.CanAutoFill || ans.Value != "3" {
+		t.Fatalf("expected dynamic skill years=3 for Spring Boot, got %+v", ans)
+	}
+}
+

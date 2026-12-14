@@ -83,6 +83,7 @@ type ProfileFile struct {
 
 type PreferencesConfig struct {
 	Titles           []string  `yaml:"titles" json:"titles"`
+	Skills           []string  `yaml:"skills,omitempty" json:"skills,omitempty"`
 	Locations        []string  `yaml:"locations" json:"locations"`
 	WorkModes        []string  `yaml:"work_modes" json:"work_modes"`
 	ExperienceRange  []float64 `yaml:"experience_range" json:"experience_range"`
